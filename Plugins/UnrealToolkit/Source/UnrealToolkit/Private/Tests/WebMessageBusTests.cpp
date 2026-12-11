@@ -193,11 +193,14 @@ namespace UnrealToolkit::Tests
 	}
 }
 
-using namespace UnrealToolkit::Tests;
+// The tests' names stay inside each test body: a file-level using-directive would leak into the other source files
+// Unreal merges into the same translation unit (unity builds) and collide with their names.
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageValueRoundTripTest, "UnrealToolkit.Value.RoundTrip", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageValueRoundTripTest, "UnrealToolkit.Value.RoundTrip", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageValueRoundTripTest::RunTest(const FString& Parameters)
 {
+	using namespace UnrealToolkit::Tests;
+
 	FBusScope Scope;
 	if (!TestNotNull(TEXT("Bus exists"), Scope.Bus))
 	{
@@ -254,9 +257,11 @@ bool FWebMessageValueRoundTripTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageValueStructTest, "UnrealToolkit.Value.Struct", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageValueStructTest, "UnrealToolkit.Value.Struct", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageValueStructTest::RunTest(const FString& Parameters)
 {
+	using namespace UnrealToolkit::Tests;
+
 	FBusScope Scope;
 	if (!TestNotNull(TEXT("Bus exists"), Scope.Bus))
 	{
@@ -290,9 +295,11 @@ bool FWebMessageValueStructTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageBatchOneFlushPerFrameTest, "UnrealToolkit.Batch.OneFlushPerFrame", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageBatchOneFlushPerFrameTest, "UnrealToolkit.Batch.OneFlushPerFrame", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageBatchOneFlushPerFrameTest::RunTest(const FString& Parameters)
 {
+	using namespace UnrealToolkit::Tests;
+
 	FBusScope Scope;
 	if (!TestNotNull(TEXT("Bus exists"), Scope.Bus))
 	{
@@ -326,9 +333,11 @@ bool FWebMessageBatchOneFlushPerFrameTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageInboundPerNameDispatchTest, "UnrealToolkit.Inbound.PerNameDispatch", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageInboundPerNameDispatchTest, "UnrealToolkit.Inbound.PerNameDispatch", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageInboundPerNameDispatchTest::RunTest(const FString& Parameters)
 {
+	using namespace UnrealToolkit::Tests;
+
 	FBusScope Scope;
 	if (!TestNotNull(TEXT("Bus exists"), Scope.Bus))
 	{
@@ -351,9 +360,11 @@ bool FWebMessageInboundPerNameDispatchTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageInboundQueuedBeforeSubsystemTest, "UnrealToolkit.Inbound.QueuedBeforeSubsystem", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageInboundQueuedBeforeSubsystemTest, "UnrealToolkit.Inbound.QueuedBeforeSubsystem", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageInboundQueuedBeforeSubsystemTest::RunTest(const FString& Parameters)
 {
+	using namespace UnrealToolkit::Tests;
+
 	FBusScope Scope(false);
 	PushInbound(TEXT("{\"message\":\"test:early\",\"data\":\"before the bus\"}"));
 
@@ -369,9 +380,11 @@ bool FWebMessageInboundQueuedBeforeSubsystemTest::RunTest(const FString& Paramet
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageRequestReplyAndTimeoutTest, "UnrealToolkit.Request.ReplyAndTimeout", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageRequestReplyAndTimeoutTest, "UnrealToolkit.Request.ReplyAndTimeout", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageRequestReplyAndTimeoutTest::RunTest(const FString& Parameters)
 {
+	using namespace UnrealToolkit::Tests;
+
 	FBusScope Scope;
 	if (!TestNotNull(TEXT("Bus exists"), Scope.Bus))
 	{
@@ -405,9 +418,11 @@ bool FWebMessageRequestReplyAndTimeoutTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageListenerLifecycleTest, "UnrealToolkit.Listener.Lifecycle", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageListenerLifecycleTest, "UnrealToolkit.Listener.Lifecycle", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageListenerLifecycleTest::RunTest(const FString& Parameters)
 {
+	using namespace UnrealToolkit::Tests;
+
 	FBusScope Scope;
 	if (!TestNotNull(TEXT("Bus exists"), Scope.Bus))
 	{
@@ -442,9 +457,11 @@ bool FWebMessageListenerLifecycleTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageLevelOpenLevelRequestTest, "UnrealToolkit.Level.OpenLevelRequest", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageLevelOpenLevelRequestTest, "UnrealToolkit.Level.OpenLevelRequest", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageLevelOpenLevelRequestTest::RunTest(const FString& Parameters)
 {
+	using namespace UnrealToolkit::Tests;
+
 	FBusScope Scope;
 	if (!TestNotNull(TEXT("Bus exists"), Scope.Bus))
 	{
@@ -477,9 +494,11 @@ bool FWebMessageLevelOpenLevelRequestTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageLevelSubscriptionsSurviveTest, "UnrealToolkit.Level.SubscriptionsSurvive", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageLevelSubscriptionsSurviveTest, "UnrealToolkit.Level.SubscriptionsSurvive", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageLevelSubscriptionsSurviveTest::RunTest(const FString& Parameters)
 {
+	using namespace UnrealToolkit::Tests;
+
 	FBusScope Scope;
 	if (!TestNotNull(TEXT("Bus exists"), Scope.Bus))
 	{
@@ -501,9 +520,11 @@ bool FWebMessageLevelSubscriptionsSurviveTest::RunTest(const FString& Parameters
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageBlueprintExposureTest, "UnrealToolkit.Blueprint.Exposure", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageBlueprintExposureTest, "UnrealToolkit.Blueprint.Exposure", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageBlueprintExposureTest::RunTest(const FString& Parameters)
 {
+	using namespace UnrealToolkit::Tests;
+
 	struct FNodeExpectation
 	{
 		const UClass* OwnerClass;
@@ -566,9 +587,11 @@ bool FWebMessageBlueprintExposureTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageSettingsWildcardRefusedInShippingTest, "UnrealToolkit.Settings.WildcardRefusedInShipping", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageSettingsWildcardRefusedInShippingTest, "UnrealToolkit.Settings.WildcardRefusedInShipping", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageSettingsWildcardRefusedInShippingTest::RunTest(const FString& Parameters)
 {
+	using namespace UnrealToolkit::Tests;
+
 	const bool bShipping = true;
 	const bool bDevelopment = false;
 	TestFalse(TEXT("'*' is refused by the Shipping rule"), UWebMessageBusSettings::IsOriginAcceptedByBuildRule(TEXT("*"), bShipping));
@@ -582,9 +605,11 @@ bool FWebMessageSettingsWildcardRefusedInShippingTest::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageStatsWebGpuFrameLineTest, "UnrealToolkit.Stats.WebGpuFrameLine", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageStatsWebGpuFrameLineTest, "UnrealToolkit.Stats.WebGpuFrameLine", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageStatsWebGpuFrameLineTest::RunTest(const FString& Parameters)
 {
+	using namespace UnrealToolkit::Tests;
+
 	// debug:stats reads the WebGPU RHI's draw counter from this log line on the web, where the RHI counters stay 0
 	const TOptional<float> Draws = UnrealToolkit::FrameStats::ParseWebGpuFrameLine(
 		TEXT("LogWebGPU: Display: WEBGPU_FRAME frame=600 frames=60 draws=231.5 skipped=0.0 dispatches=2.0 draws_indirect=0.0"));

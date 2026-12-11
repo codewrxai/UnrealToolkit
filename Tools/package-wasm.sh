@@ -21,10 +21,22 @@ EXPORT_DIR=${EXPORT_DIR:-$TOOLKIT_DIR/Export}
 
 export WASM_EMSDK_ROOT=${WASM_EMSDK_ROOT:-$HOME/emsdk}
 
+# The Wasm target platform is an optional engine component (the launcher's "platform_Wasm" install option). Without it
+# the engine cannot package web builds, and a launcher update can leave it unselected, so check before a long build.
+WASM_PLATFORM_DIR="$UE_ROOT/Engine/Platforms/Wasm"
+if [ ! -f "$WASM_PLATFORM_DIR/Build/Tools/web/serve.py" ] || [ ! -f "$WASM_PLATFORM_DIR/Docs/GettingStarted.md" ]; then
+    cat >&2 <<WARNING
+WARNING: the Unreal Engine at $UE_ROOT does not have the Wasm target platform installed, so it cannot package web builds.
+Enable it in the Epic Games Launcher: Unreal Engine > Library > the engine version's dropdown arrow > Options >
+Target Platforms > tick Wasm > Apply, and wait for the download to finish. (A source build: build its Wasm platform.)
+WARNING
+    exit 1
+fi
+
 "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun \
     -project="$PROJECT_FILE" -platform=Wasm -clientconfig=Development \
     -build -cook -stage -pak -iostore -package \
-    -archive -archivedirectory="$EXPORT_DIR" \
+    -archive -archivedirectory="$EXPORT_DIR/Wasm" \
     -unattended -utf8output -nop4 "$@"
 
 echo "Packaged: $EXPORT_DIR/Wasm (serve it with sh $TOOLS_DIR/serve-export.sh)"

@@ -27,8 +27,13 @@ the BabylonJS, three.js and Unity WebGL game platforms use.
 
 ## Install the plugin
 
-1. Copy `Plugins/UnrealToolkit` into your project's `Plugins/` folder (or point the `.uproject` at a folder that holds it
-   with `"AdditionalPluginDirectories": ["<path>"]`, as `TestProject` does).
+1. Copy `Plugins/UnrealToolkit` from this repository (https://github.com/codewrxai/UnrealToolkit) into your project's `Plugins/` folder (or point
+   the `.uproject` at a folder that holds it with `"AdditionalPluginDirectories": ["<path>"]`, as `TestProject` does):
+
+   ```bash
+   git clone --depth 1 https://github.com/codewrxai/UnrealToolkit.git
+   cp -R UnrealToolkit/Plugins/UnrealToolkit <YourProject>/Plugins/
+   ```
 2. Enable it in the `.uproject` (`{ "Name": "UnrealToolkit", "Enabled": true }`) and regenerate project files.
 3. C++ modules that use it add `"UnrealToolkit"` to their dependencies.
 
@@ -122,6 +127,18 @@ at `ue-ready`, so the host's splash lifts onto the drawn game, never onto the pa
 IntroShellScript=shell/unreal-toolkit-shell.js
 ```
 
+## Building levels headless
+
+`Tools/build-level.sh` builds or edits a level from a JSON scene file in a headless editor (no window, no GPU, about
+15 seconds): meshes, colour materials, sun, sky light, fog, point and spot lights, camera, player start and any actor
+class, in `replace` or `edit` mode, and lists the level in `MapsToCook`. `Tools/build_level.py` documents the scene file.
+
+```
+sh UnrealToolkit/Tools/build-level.sh <abs>/scene.json [<abs>/<Project>.uproject]   # default: the test project
+```
+
+Then package and open `index.html?args=/Game/<path-to-level>`. The project's editor modules must be compiled first.
+
 ## Packaging for the web
 
 The engine's Wasm platform (`Engine/Platforms/Wasm/Docs/GettingStarted.md`) packages a C++ project. Two scripts hold
@@ -135,7 +152,8 @@ sh UnrealToolkit/Tools/serve-export.sh              # the export's own serve.py 
 ```
 
 `package-wasm.sh` runs `RunUAT.sh BuildCookRun -platform=Wasm -clientconfig=Development -build -cook -stage -pak -iostore
--package -archive -archivedirectory=UnrealToolkit/Export`. `serve-export.sh` also writes one JSON line per response to
+-package -archive -archivedirectory=UnrealToolkit/Export/Wasm` (the engine puts `serve.py` and the play launchers in
+`UnrealToolkit/Export`, beside the `Wasm` folder). `serve-export.sh` also writes one JSON line per response to
 `UnrealToolkit/Export/serve-log.jsonl`, which the live bridge test reads. UnrealTemplate plays the export with
 `npx vite --mode testproject` (its `.env.testproject` lists the three test levels on port 8900); the page origins that
 embed it must be in `AllowedOrigins` (the test project allows `http://localhost:5312` and `http://localhost:5322`).

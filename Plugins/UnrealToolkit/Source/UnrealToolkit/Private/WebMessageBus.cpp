@@ -363,7 +363,7 @@ bool UWebMessageBus::IsLevelOpenable(const FString& LevelPath)
 	{
 		return false;
 	}
-	const bool bListed = GetCookedLevels().ContainsByPredicate([&PackagePath](const FString& CookedLevel) { return CookedLevel.Equals(PackagePath, ESearchCase::IgnoreCase); });
+	const bool bListed = GetCookedLevels().ContainsByPredicate([&PackagePath](const FString& ListedLevel) { return ListedLevel.Equals(PackagePath, ESearchCase::IgnoreCase); });
 	return bListed && FPackageName::DoesPackageExist(PackagePath);
 }
 
