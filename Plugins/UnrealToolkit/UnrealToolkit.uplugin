@@ -1,0 +1,24 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0.0",
+	"FriendlyName": "Unreal Toolkit",
+	"Description": "Message bridge between an Unreal Engine Wasm game and the web page that embeds it: one JSON contract, binary payloads, requests, per-name subscriptions and level changes without a reload. Runs as a loopback in the editor and on desktop.",
+	"Category": "Web",
+	"CreatedBy": "codewrx",
+	"CreatedByURL": "https://codewrx.ai",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "UnrealToolkit",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}
