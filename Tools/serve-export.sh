@@ -1,6 +1,6 @@
 #!/bin/sh
 # Serves the packaged test game (UnrealToolkit/Export/Wasm) with the serve.py that packaging archives beside it
-# (UnrealToolkit/Export/serve.py, next to play-testproject.sh), so serving needs only the export, never an engine
+# (UnrealToolkit/Export/serve.py, next to play-testproject.sh; replaced by the toolkit's Tools/serve.py when it differs), so serving needs only the export, never an engine
 # install. It sends the headers the game needs inside an embedding page: COOP same-origin, COEP require-corp and
 # CORP cross-origin (Docs/Deploy.md), and answers byte-range requests and the .br files. One JSON line per response
 # goes to UnrealToolkit/Export/serve-log.jsonl (outside the served folder): the live bridge test reads it to prove
@@ -22,9 +22,10 @@ if [ ! -f "$EXPORT_ROOT/index.html" ]; then
     echo "No packaged game at $EXPORT_ROOT: run sh $TOOLS_DIR/package-wasm.sh first" >&2
     exit 1
 fi
-if [ ! -f "$SERVER_SCRIPT" ]; then
-    echo "No serve.py at $SERVER_SCRIPT: packaging archives it beside the Wasm folder; run sh $TOOLS_DIR/package-wasm.sh again" >&2
-    exit 1
+# An export packaged another way (the editor's Package Project) carries the engine's serve.py, without --allow-origin
+if ! cmp -s "$TOOLS_DIR/serve.py" "$SERVER_SCRIPT"; then
+    cp "$TOOLS_DIR/serve.py" "$SERVER_SCRIPT"
+    echo "Replaced the export server $SERVER_SCRIPT with the toolkit's copy ($TOOLS_DIR/serve.py, adds --allow-origin)"
 fi
 
 # serve.py needs Python 3.10 or newer

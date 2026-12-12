@@ -22,6 +22,11 @@ public:
 	 * Origins of the pages allowed to embed the game and talk to it, for example https://play.example.com or
 	 * http://localhost:5173 (scheme, host and optional port; no path). Empty: only the game page's own origin.
 	 * "*" allows any page, and is refused in Shipping builds.
+	 * A subdomain pattern, https:// then *.example.com (the whole first label a wildcard, a domain with at least one dot,
+	 * no port, no path), allows the embedding page when its origin is a subdomain of example.com with that scheme, for a
+	 * host whose subdomain changes between sessions such as a WebContainer preview (*.webcontainer-api.io). It is refused
+	 * in Shipping builds, like "*". The game resolves it once at start-up against the embedding page's exact origin, and
+	 * talks only to that origin.
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Security")
 	TArray<FString> AllowedOrigins;
@@ -40,8 +45,8 @@ public:
 
 	/**
 	 * Applies the build rule to one configured origin.
-	 * @param Origin A configured origin, for example https://play.example.com, or "*".
-	 * @param bShippingBuild True for the Shipping rule, which refuses "*".
+	 * @param Origin A configured origin, for example https://play.example.com, "*" or a subdomain pattern (*.example.com after the scheme).
+	 * @param bShippingBuild True for the Shipping rule, which refuses "*" and subdomain patterns.
 	 * @return True when the origin may be used.
 	 */
 	static bool IsOriginAcceptedByBuildRule(const FString& Origin, bool bShippingBuild);

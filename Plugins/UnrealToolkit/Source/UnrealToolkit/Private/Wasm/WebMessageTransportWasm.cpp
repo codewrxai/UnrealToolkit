@@ -5,6 +5,10 @@
 //     memory, forwards the page's ue-progress / ue-exit / ue-error events and the game's readiness (OnLoadComplete when the
 //     intro shell reports the page's cover lifting, else at ue-ready), and posts bridge:ready to the parent
 //     (to its origin when location.ancestorOrigins names it, so no post goes to an allowed origin that is not the parent).
+//   - Subdomain patterns (an AllowedOrigins entry of https:// then *.<domain>, which only non-Shipping builds pass on) are
+//     resolved once, at install, against location.ancestorOrigins[0]: a parent with that scheme, no port and a host ending
+//     in .<domain> joins the list as its exact origin, and every pattern is then dropped, so the per-message match and the
+//     bridge:ready target only ever see exact origins. A parent message refused for its origin is reported once.
 //   - Pointer lock: the shim wraps the page hook Module.ueWebPage ({ lock(), wanted }, PageContract.md) in a gate, so
 //     wanted reads "the game wants the mouse captured AND the host allows it" while the engine keeps writing its own wish
 //     (WasmApplication_SetPointerCapture). bridge:pointer-lock { wanted: false } (a host menu is open) releases the lock and
@@ -63,7 +67,7 @@ extern "C"
 
 /**
  * Main thread: installs the page shim as Module.unrealToolkitBridge. Options is UTF-8 JSON in wasm memory:
- * { protocol, allowedOrigins: string[], forwardLoadEvents: boolean }.
+ * { protocol, allowedOrigins: string[], forwardLoadEvents: boolean }; allowedOrigins may hold subdomain patterns.
  * Statements end with semicolons: the preprocessor joins this code onto one line.
  */
 EM_JS(void, UnrealToolkit_InstallShim, (double OptionsAddress, double OptionsLength), {
@@ -77,12 +81,51 @@ EM_JS(void, UnrealToolkit_InstallShim, (double OptionsAddress, double OptionsLen
 	const decoder = new TextDecoder();
 	const encoder = new TextEncoder();
 
+	const SCHEME_SEPARATOR = "://";
+	const SUBDOMAIN_WILDCARD_LABEL = "*.";
+	const knownParentOrigin = () => {
+		const ancestors = location.ancestorOrigins;
+		return ancestors && ancestors.length > 0 ? ancestors[0] : null;
+	};
+	const isSubdomainPattern = (entry) => {
+		const separatorIndex = entry.indexOf(SCHEME_SEPARATOR);
+		return separatorIndex !== -1 && entry.startsWith(SUBDOMAIN_WILDCARD_LABEL, separatorIndex + SCHEME_SEPARATOR.length);
+	};
+	const parentMatchingPattern = (pattern, parentOrigin) => {
+		if (parentOrigin === null) { return null; }
+		const separatorIndex = pattern.indexOf(SCHEME_SEPARATOR);
+		const scheme = pattern.substring(0, separatorIndex) + ":";
+		const domain = pattern.substring(separatorIndex + SCHEME_SEPARATOR.length + SUBDOMAIN_WILDCARD_LABEL.length);
+		const domainSuffix = ("." + domain).toLowerCase();
+		let parent = null;
+		try { parent = new URL(parentOrigin); }
+		catch (error) { return null; }
+		const isMatch = parent.protocol === scheme && parent.port === "" && parent.hostname.endsWith(domainSuffix);
+		return isMatch ? parent.origin : null;
+	};
+	const resolveSubdomainPatterns = (entries) => {
+		const parentOrigin = knownParentOrigin();
+		const exactOrigins = entries.filter((entry) => !isSubdomainPattern(entry));
+		entries.filter(isSubdomainPattern).forEach((pattern) => {
+			const resolved = parentMatchingPattern(pattern, parentOrigin);
+			if (resolved !== null && exactOrigins.indexOf(resolved) === -1) { exactOrigins.push(resolved); }
+		});
+		return exactOrigins;
+	};
+
 	const options = JSON.parse(decoder.decode(copyFromMemory(OptionsAddress, OptionsLength)));
 	const configuredOrigins = Array.isArray(options.allowedOrigins) ? options.allowedOrigins : [];
-	const allowedOrigins = configuredOrigins.length > 0 ? configuredOrigins : [location.origin];
+	const resolvedOrigins = resolveSubdomainPatterns(configuredOrigins);
+	const allowedOrigins = resolvedOrigins.length > 0 ? resolvedOrigins : [location.origin];
 	const allowsAnyOrigin = allowedOrigins.indexOf(ANY_ORIGIN) !== -1;
 	const isEmbedded = window.parent !== window;
 	const isAllowedOrigin = (origin) => allowsAnyOrigin || allowedOrigins.indexOf(origin) !== -1;
+	let hasReportedRefusedOrigin = false;
+	const reportRefusedOrigin = (origin) => {
+		if (hasReportedRefusedOrigin) { return; }
+		hasReportedRefusedOrigin = true;
+		console.error("UnrealToolkit: refused a message from the embedding page " + origin + ": the package must allow this origin (add it to AllowedOrigins in Project Settings > Plugins > Web Message Bus, then package again)");
+	};
 
 	let hostOrigin = null;
 	const waitingForHello = [];
@@ -95,10 +138,6 @@ EM_JS(void, UnrealToolkit_InstallShim, (double OptionsAddress, double OptionsLen
 	const flushWaiting = () => {
 		const waiting = waitingForHello.splice(0, waitingForHello.length);
 		waiting.forEach((entry) => window.parent.postMessage(entry.envelope, hostOrigin, entry.transfer));
-	};
-	const knownParentOrigin = () => {
-		const ancestors = location.ancestorOrigins;
-		return ancestors && ancestors.length > 0 ? ancestors[0] : null;
 	};
 	const readyTargets = () => {
 		const parentOrigin = knownParentOrigin();
@@ -168,9 +207,10 @@ EM_JS(void, UnrealToolkit_InstallShim, (double OptionsAddress, double OptionsLen
 	};
 
 	const handleWindowMessage = (event) => {
-		if (!isEmbedded || event.source !== window.parent || !isAllowedOrigin(event.origin)) { return; }
+		if (!isEmbedded || event.source !== window.parent) { return; }
 		const envelope = event.data;
 		if (!envelope || typeof envelope !== "object" || envelope.source !== SOURCE_TAG || typeof envelope.message !== "string") { return; }
+		if (!isAllowedOrigin(event.origin)) { reportRefusedOrigin(event.origin); return; }
 		if (envelope.message === "bridge:hello" && hostOrigin === null) {
 			hostOrigin = event.origin;
 			flushWaiting();

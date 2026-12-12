@@ -605,6 +605,49 @@ bool FWebMessageSettingsWildcardRefusedInShippingTest::RunTest(const FString& Pa
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageSettingsSubdomainPatternRefusedInShippingTest, "UnrealToolkit.Settings.SubdomainPatternRefusedInShipping", UnrealToolkit::Tests::TestFlags)
+bool FWebMessageSettingsSubdomainPatternRefusedInShippingTest::RunTest(const FString& Parameters)
+{
+	const bool bShipping = true;
+	const bool bDevelopment = false;
+	const FString PreviewPattern = TEXT("https://*.webcontainer-api.io");
+
+	// A WebContainer preview's host changes between sessions, so a development build may trust the whole domain
+	TestTrue(TEXT("A subdomain pattern is accepted outside Shipping"), UWebMessageBusSettings::IsOriginAcceptedByBuildRule(PreviewPattern, bDevelopment));
+	TestFalse(TEXT("A subdomain pattern is refused by the Shipping rule"), UWebMessageBusSettings::IsOriginAcceptedByBuildRule(PreviewPattern, bShipping));
+
+	AddExpectedMessage(TEXT("is not allowed in Shipping builds"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	TestEqual(TEXT("The Shipping filter drops the pattern"), UWebMessageBusSettings::FilterOriginsForBuild({ PreviewPattern }, bShipping), TArray<FString>());
+	TestEqual(TEXT("The development filter keeps the pattern"), UWebMessageBusSettings::FilterOriginsForBuild({ PreviewPattern }, bDevelopment), TArray<FString>({ PreviewPattern }));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageSettingsSubdomainPatternShapeTest, "UnrealToolkit.Settings.SubdomainPatternShape", UnrealToolkit::Tests::TestFlags)
+bool FWebMessageSettingsSubdomainPatternShapeTest::RunTest(const FString& Parameters)
+{
+	const bool bDevelopment = false;
+	const TCHAR* const MalformedPatterns[] = {
+		TEXT("https://*.com:8080"),   // a bare top-level domain, and a port
+		TEXT("https://*.x.io/path"),  // a path
+		TEXT("https://a*.x.io"),      // the wildcard is not the whole first label
+	};
+	for (const TCHAR* const Pattern : MalformedPatterns)
+	{
+		TestFalse(FString::Printf(TEXT("'%s' is refused even outside Shipping"), Pattern), UWebMessageBusSettings::IsOriginAcceptedByBuildRule(Pattern, bDevelopment));
+	}
+	TestTrue(TEXT("http with a subdomain pattern is accepted outside Shipping"), UWebMessageBusSettings::IsOriginAcceptedByBuildRule(TEXT("http://*.example.test"), bDevelopment));
+
+	// The expected text is a regular expression, so it stops before the brackets of "[:port]"
+	AddExpectedMessage(TEXT("refused: an origin is scheme"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, UE_ARRAY_COUNT(MalformedPatterns));
+	TArray<FString> Configured;
+	for (const TCHAR* const Pattern : MalformedPatterns)
+	{
+		Configured.Add(Pattern);
+	}
+	TestEqual(TEXT("The development filter drops every malformed pattern"), UWebMessageBusSettings::FilterOriginsForBuild(Configured, bDevelopment), TArray<FString>());
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWebMessageStatsWebGpuFrameLineTest, "UnrealToolkit.Stats.WebGpuFrameLine", UnrealToolkit::Tests::TestFlags)
 bool FWebMessageStatsWebGpuFrameLineTest::RunTest(const FString& Parameters)
 {

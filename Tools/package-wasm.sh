@@ -39,4 +39,9 @@ fi
     -archive -archivedirectory="$EXPORT_DIR/Wasm" \
     -unattended -utf8output -nop4 "$@"
 
+# Packaging archives the engine's serve.py beside the game; the toolkit's copy adds --allow-origin (CORS and Private
+# Network Access for the App Builder's preview), so it replaces the engine's after every package
+cp "$TOOLS_DIR/serve.py" "$EXPORT_DIR/serve.py"
+echo "Replaced the export server $EXPORT_DIR/serve.py with the toolkit's copy ($TOOLS_DIR/serve.py, adds --allow-origin)"
+
 echo "Packaged: $EXPORT_DIR/Wasm (serve it with sh $TOOLS_DIR/serve-export.sh)"
